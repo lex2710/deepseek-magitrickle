@@ -1,0 +1,9 @@
+# DeepSeek routing rules for MagiTrickle
+# Initial domain seed; IPv4 /32 routes are populated by GitHub Actions.
+
+# Domains
+deepseek.com
+chat.deepseek.com
+api.deepseek.com
+platform.deepseek.com
+api-docs.deepseek.com
