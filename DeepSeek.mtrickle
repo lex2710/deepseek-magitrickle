@@ -1,5 +1,7 @@
 # DeepSeek routing rules for MagiTrickle
-# Initial domain seed; IPv4 /32 routes are populated by GitHub Actions.
+# Generated daily by GitHub Actions; see SOURCES.md
+# IPv4 entries are DNS A-record snapshots represented as /32 host routes.
+# They are dynamic and are not permanent DeepSeek-owned CIDR allocations.
 
 # Domains
 deepseek.com
@@ -7,3 +9,7 @@ chat.deepseek.com
 api.deepseek.com
 platform.deepseek.com
 api-docs.deepseek.com
+
+# IPv4 DNS A records (/32 host routes)
+3.173.21.63/32
+43.169.35.32/32
