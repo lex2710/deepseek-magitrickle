@@ -1,0 +1,87 @@
+name: Update DeepSeek routing list
+
+on:
+  schedule:
+    - cron: "53 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Resolve DeepSeek domains to IPv4 routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ipaddress
+          import socket
+          from pathlib import Path
+
+          domains = [
+              "deepseek.com",
+              "chat.deepseek.com",
+              "api.deepseek.com",
+              "platform.deepseek.com",
+              "api-docs.deepseek.com",
+          ]
+
+          ipv4 = set()
+          resolved_domains = []
+          for domain in domains:
+              try:
+                  answers = socket.getaddrinfo(domain, 443, socket.AF_INET, socket.SOCK_STREAM)
+                  for answer in answers:
+                      ip = ipaddress.IPv4Address(answer[4][0])
+                      ipv4.add(f"{ip}/32")
+                  if answers:
+                      resolved_domains.append(domain)
+              except socket.gaierror as exc:
+                  print(f"DNS lookup failed for {domain}: {exc}")
+
+          if len(resolved_domains) < 2 or len(ipv4) < 2:
+              raise SystemExit(
+                  f"DNS result unexpectedly small: {len(resolved_domains)} domains, {len(ipv4)} IPv4 routes"
+              )
+
+          sorted_ipv4 = sorted(
+              ipv4,
+              key=lambda value: int(ipaddress.IPv4Address(value.split("/")[0]))
+          )
+
+          output = [
+              "# DeepSeek routing rules for MagiTrickle",
+              "# Generated daily by GitHub Actions; see SOURCES.md",
+              "# IPv4 entries are DNS A-record snapshots represented as /32 host routes.",
+              "# They are dynamic and are not permanent DeepSeek-owned CIDR allocations.",
+              "",
+              "# Domains",
+              *domains,
+              "",
+              "# IPv4 DNS A records (/32 host routes)",
+              *sorted_ipv4,
+              "",
+          ]
+          Path("DeepSeek.mtrickle").write_text("\n".join(output), encoding="utf-8")
+          print(f"Resolved {len(resolved_domains)} domains and generated {len(ipv4)} IPv4 /32 routes")
+          PY
+
+      - name: Commit changes if needed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add DeepSeek.mtrickle
+          if git diff --cached --quiet; then
+            echo "DeepSeek routing list is already up to date."
+          else
+            git commit -m "chore: update DeepSeek domains and IPv4 routes"
+            git push
+          fi
